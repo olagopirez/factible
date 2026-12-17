@@ -50,10 +50,24 @@ export const MONEDAS = {
 
 const BASE = 'https://cotizaciones.bcu.gub.uy/wscotizaciones/servlet';
 
+export interface BcuCacheConfig {
+  /** Vigencia de ultimoCierre() en ms. Default: 15 minutos. */
+  ultimoCierreTtlMs?: number;
+  /** Tope de consultas de cotizaciones guardadas; al pasarlo se descarta la más vieja. Default: 500. */
+  maxEntradas?: number;
+}
+
 export interface BcuClientConfig {
   /** Override de la URL base (tests / proxies). */
   baseUrl?: string;
   timeoutMs?: number;
+  /**
+   * Caché en memoria, por instancia. Opt-in: `true` usa los defaults.
+   * Las cotizaciones con datos de fechas hasta el último cierre no vencen (BCU ya las publicó);
+   * las consultas sin datos vencen a las 24 horas. ultimoCierre() vence según BcuCacheConfig
+   * y monedas() a las 24 horas.
+   */
+  cache?: boolean | BcuCacheConfig;
 }
 
 const fecha = (d: Date | string) => (typeof d === 'string' ? d : d.toISOString().slice(0, 10));
@@ -63,19 +77,119 @@ const texto = (bloque: string, tag: string): string | undefined => {
   return m?.[1];
 };
 
-export class BcuClient {
-  constructor(private readonly config: BcuClientConfig = {}) {}
+const MINUTO = 60_000;
+const DIA = 24 * 60 * MINUTO;
+/** Vigencia de una consulta sin datos: por si BCU publica una serie con atraso. */
+const VIGENCIA_VACIO_MS = DIA;
+const VIGENCIA_MONEDAS_MS = DIA;
+const MAX_ENTRADAS = 500;
+/** Código BCU de "No existe cotización para la fecha indicada": ninguna moneda pedida tiene dato en el rango. */
+const SIN_COTIZACION = '100';
 
-  /** Cotizaciones para monedas y rango de fechas. */
+interface Entrada {
+  valor: unknown;
+  /** Epoch ms en que vence. Infinity = no vence. */
+  vence: number;
+}
+
+/** Caché en memoria mínima, sin dependencias. Con tope: al pasarlo descarta la entrada más vieja. */
+class CacheMemoria {
+  private readonly datos = new Map<string, Entrada>();
+
+  constructor(private readonly maxEntradas = Infinity) {}
+
+  get<T>(clave: string): T | undefined {
+    const e = this.datos.get(clave);
+    if (!e) return undefined;
+    if (e.vence <= Date.now()) {
+      this.datos.delete(clave);
+      return undefined;
+    }
+    return e.valor as T;
+  }
+
+  set(clave: string, valor: unknown, vigenciaMs: number): void {
+    // delete + set: una clave que se vuelve a guardar pasa a ser la más nueva.
+    this.datos.delete(clave);
+    this.datos.set(clave, { valor, vence: Date.now() + vigenciaMs });
+    while (this.datos.size > this.maxEntradas) {
+      // Map recorre en orden de inserción: la primera clave es la más vieja.
+      const { value: masVieja } = this.datos.keys().next();
+      if (masVieja === undefined) break;
+      this.datos.delete(masVieja);
+    }
+  }
+}
+
+const copiar = (cs: Cotizacion[]): Cotizacion[] => cs.map((c) => ({ ...c }));
+
+export class BcuClient {
+  /** Consultas de cotizaciones (con tope de entradas). */
+  private readonly cache?: CacheMemoria;
+  /** ultimoCierre() y monedas(): pocas claves fijas, sin tope. */
+  private readonly cacheFija?: CacheMemoria;
+  private readonly vigenciaCierreMs: number;
+
+  constructor(private readonly config: BcuClientConfig = {}) {
+    const opciones = typeof config.cache === 'object' ? config.cache : {};
+    if (config.cache) {
+      this.cache = new CacheMemoria(opciones.maxEntradas ?? MAX_ENTRADAS);
+      this.cacheFija = new CacheMemoria();
+    }
+    this.vigenciaCierreMs = opciones.ultimoCierreTtlMs ?? 15 * MINUTO;
+  }
+
+  /**
+   * Cotizaciones para monedas y rango de fechas.
+   * Si ninguna moneda pedida tiene dato en el rango (fin de semana, feriado, fecha futura), devuelve [].
+   */
   async cotizaciones(consulta: ConsultaCotizaciones): Promise<Cotizacion[]> {
-    const items = consulta.monedas.map((m) => `<cot:item>${m}</cot:item>`).join('');
+    const desde = fecha(consulta.desde);
+    const hasta = fecha(consulta.hasta ?? consulta.desde);
+    const grupo = consulta.grupo ?? 0;
+
+    const clave = this.cache
+      ? `cotizaciones|${[...consulta.monedas].sort((a, b) => a - b).join(',')}|${desde}|${hasta}|${grupo}`
+      : undefined;
+    if (clave) {
+      const guardado = this.cache!.get<Cotizacion[]>(clave);
+      if (guardado) return copiar(guardado);
+    }
+
+    const resultado = await this.consultarCotizaciones(consulta.monedas, desde, hasta, grupo);
+
+    // Solo se guarda lo que BCU ya cerró: hasta <= último cierre. Una fecha posterior puede no
+    // estar publicada todavía. ultimoCierre() se consulta recién acá, así un histórico ya guardado
+    // no cuesta ninguna llamada. Con datos no vence; sin datos vence a las 24 horas, por si BCU
+    // publica una serie con atraso.
+    if (clave && (await this.cerroHasta(hasta))) {
+      this.cache!.set(clave, copiar(resultado), resultado.length > 0 ? Infinity : VIGENCIA_VACIO_MS);
+    }
+
+    return resultado;
+  }
+
+  /** true si BCU ya publicó el cierre de esa fecha. Si no se puede saber, false (no cachear). */
+  private async cerroHasta(dia: string): Promise<boolean> {
+    try {
+      return dia <= (await this.ultimoCierre());
+    } catch {
+      return false;
+    }
+  }
+
+  private async consultarCotizaciones(monedas: number[], desde: string, hasta: string, grupo: number): Promise<Cotizacion[]> {
+    const items = monedas.map((m) => `<cot:item>${m}</cot:item>`).join('');
     const body =
       `<cot:Entrada><cot:Moneda>${items}</cot:Moneda>` +
-      `<cot:FechaDesde>${fecha(consulta.desde)}</cot:FechaDesde>` +
-      `<cot:FechaHasta>${fecha(consulta.hasta ?? consulta.desde)}</cot:FechaHasta>` +
-      `<cot:Grupo>${consulta.grupo ?? 0}</cot:Grupo></cot:Entrada>`;
+      `<cot:FechaDesde>${desde}</cot:FechaDesde>` +
+      `<cot:FechaHasta>${hasta}</cot:FechaHasta>` +
+      `<cot:Grupo>${grupo}</cot:Grupo></cot:Entrada>`;
 
     const xml = await this.invocar('awsbcucotizaciones', 'wsbcucotizaciones', body);
+    // Error 100: ninguna moneda pedida tiene dato en todo el rango. Para la consulta es "sin datos".
+    // La respuesta trae una fila de relleno (Moneda 0) que no es una cotización, así que no se parsea.
+    if (texto(xml, 'status')?.trim() !== '1' && texto(xml, 'codigoerror')?.trim() === SIN_COTIZACION) return [];
     this.chequearStatus(xml);
 
     // Los elementos reales llegan con atributos (xmlns="Cotiza") — el tag no viene "pelado".
@@ -108,20 +222,30 @@ export class BcuClient {
 
   /** Fecha del último cierre publicado por BCU (yyyy-mm-dd). */
   async ultimoCierre(): Promise<string> {
+    const guardado = this.cacheFija?.get<string>('ultimoCierre');
+    if (guardado) return guardado;
+
     const xml = await this.invocar('awsultimocierre', 'wsultimocierre', '');
     const f = texto(xml, 'Fecha');
     if (!f) throw new Error('Respuesta de último cierre sin <Fecha>');
+    this.cacheFija?.set('ultimoCierre', f, this.vigenciaCierreMs);
     return f;
   }
 
   /** Lista de monedas disponibles en BCU. */
   async monedas(grupo: 0 | 1 | 2 = 0): Promise<Moneda[]> {
+    const clave = `monedas|${grupo}`;
+    const guardado = this.cacheFija?.get<Moneda[]>(clave);
+    if (guardado) return guardado.map((m) => ({ ...m }));
+
     const xml = await this.invocar('awsbcumonedas', 'wsbcumonedas', `<cot:Entrada><cot:Grupo>${grupo}</cot:Grupo></cot:Entrada>`);
     const datos = xml.match(/<(?:\w+:)?wsmonedasout\.dato[^>]*>[\s\S]*?<\/(?:\w+:)?wsmonedasout\.dato>/gi) ?? [];
-    return datos.map((b) => ({
+    const resultado = datos.map((b) => ({
       codigo: Number(texto(b, 'Codigo')),
       nombre: (texto(b, 'Nombre') ?? '').trim(),
     }));
+    this.cacheFija?.set(clave, resultado.map((m) => ({ ...m })), VIGENCIA_MONEDAS_MS);
+    return resultado;
   }
 
   private async invocar(servlet: string, operacion: string, inner: string): Promise<string> {
