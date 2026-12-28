@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BcuClient, MONEDAS } from '../src/index.js';
@@ -30,6 +31,10 @@ const RESPUESTA_ERROR = RESPUESTA_COTIZACIONES
 const RESPUESTA_CIERRE = `<?xml version="1.0"?><SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/">
 <SOAP-ENV:Body><n:wsultimocierre.ExecuteResponse xmlns:n="Cotiza"><n:Salida><n:Fecha>2026-07-03</n:Fecha></n:Salida></n:wsultimocierre.ExecuteResponse></SOAP-ENV:Body></SOAP-ENV:Envelope>`;
 
+// Respuesta real de awsbcumonedas (grupo 0), capturada el 2026-12-28. Los ítems llegan como
+// <wsmonedasout.Linea>, igual que en el WSDL público (awsbcumonedas?wsdl).
+const RESPUESTA_MONEDAS = readFileSync(new URL('./fixtures/monedas-real.xml', import.meta.url), 'utf8');
+
 let server: Server;
 let baseUrl: string;
 const pedidos: { path: string; body: string }[] = [];
@@ -43,6 +48,7 @@ beforeAll(async () => {
       pedidos.push({ path: req.url ?? '', body });
       res.setHeader('Content-Type', 'text/xml');
       if (modoError) return res.end(RESPUESTA_ERROR);
+      if (req.url?.includes('awsbcumonedas')) return res.end(RESPUESTA_MONEDAS);
       res.end(req.url?.includes('ultimocierre') ? RESPUESTA_CIERRE : RESPUESTA_COTIZACIONES);
     });
   });
@@ -92,6 +98,30 @@ describe('BcuClient', () => {
     );
     modoError = false;
   });
+
+  it('monedas() lista las monedas de la respuesta real', async () => {
+    const bcu = new BcuClient({ baseUrl });
+    const r = await bcu.monedas();
+
+    expect(r).toHaveLength(40);
+    expect(r[0]).toEqual({ codigo: 2, nombre: 'DER.ESP. DE GIRO' });
+    expect(r).toContainEqual({ codigo: MONEDAS.DOLAR_USA, nombre: 'DLS. USA BILLETE' });
+    expect(r).toContainEqual({ codigo: MONEDAS.UNIDAD_INDEXADA, nombre: 'UNIDAD INDEXADA' });
+    for (const m of r) {
+      expect(m.codigo).toBeGreaterThan(0);
+      expect(m.nombre).not.toBe('');
+    }
+
+    const pedido = pedidos.at(-1)!;
+    expect(pedido.path).toContain('awsbcumonedas');
+    expect(pedido.body).toContain('<cot:Grupo>0</cot:Grupo>');
+  });
+
+  it('monedas() pide el grupo indicado', async () => {
+    const bcu = new BcuClient({ baseUrl });
+    await bcu.monedas(2);
+    expect(pedidos.at(-1)!.body).toContain('<cot:Grupo>2</cot:Grupo>');
+  });
 });
 
 // Test de integración real contra BCU — opt-in: BCU_E2E=1 npm test
@@ -106,5 +136,11 @@ describe.skipIf(!process.env['BCU_E2E'])('BCU real (e2e)', () => {
     expect(c.compra).toBeGreaterThan(10);
     // BCU puede publicar compra=venta (cotización interbancaria/billete)
     expect(c.venta).toBeGreaterThanOrEqual(c.compra);
+  }, 30_000);
+
+  it('lista las monedas, con el dólar entre ellas', async () => {
+    const r = await new BcuClient().monedas();
+    expect(r.length).toBeGreaterThan(10);
+    expect(r.map((m) => m.codigo)).toContain(MONEDAS.DOLAR_USA);
   }, 30_000);
 });

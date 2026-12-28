@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:SOAP-ENC="http://schemas.xmlsoap.org/soap/encoding/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<SOAP-ENV:Body>
+		<wsbcumonedas.ExecuteResponse xmlns="Cotiza">
+			<Salida xmlns="Cotiza">
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>2</Codigo>
+					<Nombre>DER.ESP. DE GIRO</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>105</Codigo>
+					<Nombre>DOL. AUSTRALIANO</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>500</Codigo>
+					<Nombre>PESO ARGENTINO</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>1000</Codigo>
+					<Nombre>REAL</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>1111</Codigo>
+					<Nombre>EURO</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>1300</Codigo>
+					<Nombre>PESO CHILENO</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>1490</Codigo>
+					<Nombre>DOL. NEOZELANDES</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>1620</Codigo>
+					<Nombre>RAND SUDAFRICANO</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>1800</Codigo>
+					<Nombre>CORONA DANESA</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>2222</Codigo>
+					<Nombre>DOLAR USA</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>2309</Codigo>
+					<Nombre>DOLAR CANADIENSE</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>2700</Codigo>
+					<Nombre>LIBRA ESTERLINA</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>3600</Codigo>
+					<Nombre>YEN</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>4000</Codigo>
+					<Nombre>NVO.SOL PERUANO</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>4150</Codigo>
+					<Nombre>YUAN RENMIMBI</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>4155</Codigo>
+					<Nombre>YUAN OFF SHORE</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>4200</Codigo>
+					<Nombre>PESO MEXICANO</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>4300</Codigo>
+					<Nombre>FORINT HUNGARO</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>4400</Codigo>
+					<Nombre>LIRA TURCA</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>4600</Codigo>
+					<Nombre>CORONA NORUEGA</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>4800</Codigo>
+					<Nombre>GUARANI</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>4900</Codigo>
+					<Nombre>CORONA ISLANDESA</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>5100</Codigo>
+					<Nombre>DOLAR HONG KONG</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>5300</Codigo>
+					<Nombre>WON</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>5400</Codigo>
+					<Nombre>RUBLO</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>5500</Codigo>
+					<Nombre>PESO COLOMBIANO</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>5600</Codigo>
+					<Nombre>RINGGIT MALAYO</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>5700</Codigo>
+					<Nombre>RUPIA INDIA</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>5800</Codigo>
+					<Nombre>CORONA SUECA</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>5900</Codigo>
+					<Nombre>FRANCO SUIZO</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>6200</Codigo>
+					<Nombre>BOLIVAR</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>501</Codigo>
+					<Nombre>PESO ARG.BILLETE</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>1001</Codigo>
+					<Nombre>REAL BILLETE</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>2224</Codigo>
+					<Nombre>DLS. USA CABLE</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>2225</Codigo>
+					<Nombre>DLS. USA BILLETE</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>2230</Codigo>
+					<Nombre>DLS.PROMED.FONDO</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>9700</Codigo>
+					<Nombre>UNIDAD PREVISIONAL</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>9800</Codigo>
+					<Nombre>UNIDAD INDEXADA</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>9900</Codigo>
+					<Nombre>UNIDAD REAJUSTAB</Nombre>
+				</wsmonedasout.Linea>
+				<wsmonedasout.Linea xmlns="Cotiza">
+					<Codigo>9203</Codigo>
+					<Nombre>Tasa Med. de Mercado</Nombre>
+				</wsmonedasout.Linea>
+			</Salida>
+		</wsbcumonedas.ExecuteResponse>
+	</SOAP-ENV:Body>
+</SOAP-ENV:Envelope>

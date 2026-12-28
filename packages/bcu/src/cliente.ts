@@ -117,7 +117,8 @@ export class BcuClient {
   /** Lista de monedas disponibles en BCU. */
   async monedas(grupo: 0 | 1 | 2 = 0): Promise<Moneda[]> {
     const xml = await this.invocar('awsbcumonedas', 'wsbcumonedas', `<cot:Entrada><cot:Grupo>${grupo}</cot:Grupo></cot:Entrada>`);
-    const datos = xml.match(/<(?:\w+:)?wsmonedasout\.dato[^>]*>[\s\S]*?<\/(?:\w+:)?wsmonedasout\.dato>/gi) ?? [];
+    // Cada moneda llega como <wsmonedasout.Linea>, según el WSDL público (awsbcumonedas?wsdl) y la respuesta real.
+    const datos = xml.match(/<(?:\w+:)?wsmonedasout\.Linea[^>]*>[\s\S]*?<\/(?:\w+:)?wsmonedasout\.Linea>/gi) ?? [];
     return datos.map((b) => ({
       codigo: Number(texto(b, 'Codigo')),
       nombre: (texto(b, 'Nombre') ?? '').trim(),
