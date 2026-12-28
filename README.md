@@ -1,4 +1,4 @@
-<p align="center"><img src="web/assets/logo.svg" width="96" alt="factible"></p>
+<p align="center"><img src="web/public/assets/logo.svg" width="96" alt="factible"></p>
 
 # factible
 
